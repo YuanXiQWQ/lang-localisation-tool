@@ -8,7 +8,36 @@ const root = path.resolve(__dirname, '..');
 const docs = path.join(root, 'docs');
 
 /**
- * 验证页面引用的本地资源及所有 JavaScript 语法，适用于源码和部署产物。
+ * 检查三语词典包含相同的键，并保留每条原文的插值参数。
+ * @param {string} directory 静态站点目录。
+ */
+function validateLocales(directory) {
+  const locales = ['zh-CN', 'zh-TW', 'en'];
+  const catalogs = locales.map(locale => {
+    const file = path.join(directory, 'assets', 'locales', `${locale}.json`);
+    const messages = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!messages || typeof messages !== 'object' || Array.isArray(messages) || !Object.keys(messages).length) {
+      throw new Error(`无效的界面语言词典：${file}`);
+    }
+    return messages;
+  });
+  const keys = Object.keys(catalogs[0]);
+  for (const [index, messages] of catalogs.entries()) {
+    if (Object.keys(messages).length !== keys.length) throw new Error(`界面词典的文案键数量有误：${locales[index]}`);
+    for (const key of keys) {
+      const value = messages[key];
+      if (!Object.hasOwn(messages, key) || typeof value !== 'string' || !value.trim()) {
+        throw new Error(`界面词典缺少有效文案：${locales[index]} / ${key}`);
+      }
+      if (String(key.match(/\{\d+\}/g)?.sort() || []) !== String(value.match(/\{\d+\}/g)?.sort() || [])) {
+        throw new Error(`界面文案的插值参数不一致：${locales[index]} / ${key}`);
+      }
+    }
+  }
+}
+
+/**
+ * 验证页面引用、本地化词典及 JavaScript 语法，适用于源码和部署产物。
  * @param {string} directory 静态站点目录。
  */
 function validate(directory = docs) {
@@ -24,6 +53,7 @@ function validate(directory = docs) {
   for (const file of fs.readdirSync(path.join(directory, 'assets/js')).filter(file => file.endsWith('.js'))) {
     execFileSync(process.execPath, ['--check', path.join(directory, 'assets/js', file)], {stdio: 'pipe', windowsHide: true});
   }
+  validateLocales(directory);
 }
 
 /**
@@ -53,7 +83,7 @@ function serve(port = 0, directory = docs) {
       const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
       const file = path.resolve(base, '.' + (name.endsWith('/') ? name + 'index.html' : name));
       if (!file.startsWith(base + path.sep)) { response.writeHead(403).end(); return; }
-      const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png'};
+      const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png'};
       const content = fs.readFileSync(file);
       response.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
       response.end(content);

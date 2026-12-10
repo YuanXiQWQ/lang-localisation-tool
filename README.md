@@ -19,6 +19,7 @@
 - 自动检测源语言文件中的新增、删减和改动，并用不同颜色标识。
 - 支持选择源语言（自动检测、英文、简体中文、臺灣正體、<待添加>）和目标翻译语言（简体中文、臺灣正體、<待添加>）。
 - 集成 OpenAI、DeepSeek 和有道 API。
+- 界面支持简体中文、臺灣正體和 English。各语言 README 入口会打开对应界面；导航栏语言图标可随时切换并记住选择，不改变文件翻译的目标语言。
 - 自动加载可用模型、显示价格档位与 DeepSeek 峰谷时段，支持模型推理强度设置。
 - 三步折叠工作台、文件拖放、差异筛选与定位，以及带行号和语法高亮的 lang 编辑器；支持查找替换、撤销和全屏。
 - 配置实时生效，模型服务须验证当前密钥后才能翻译；批次按 ID 对应译文，仅重试失败项，全部成功后统一写回。
@@ -33,7 +34,7 @@
 
 ### 安装
 
-在线版本部署后可访问：[语言文件自动本地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/)。
+在线版本部署后可访问：[语言文件自动本地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/?lang=zh-CN)。
 
 1. 克隆项目仓库，安装 Node.js 24 或更新版本。
 2. 运行 `node scripts/site.cjs --serve`，打开终端输出的本机地址（可附加端口，例如 `--serve 2034`）。
@@ -52,7 +53,7 @@ GitHub Pages 使用 `.github/workflows/pages.yml`：PR 与分支推送执行编�
 4. 使用【导出 lang 文件】或【复制到剪切板】获取生成的本地化文件，覆盖原有文件后重启 Minecraft。
 5. 如果要从头开始创建一个本地化文件，则在“旧版源语言文件”和“旧版翻译文件”中上传空的 `.lang` 文件。仅对比时无需旧译文或 API。
 6. 可选校对会额外产生 API 用量，勾选本身不发起请求。翻译成功后可“重新校对 lang”；建议不会自动写入，不影响导出，已成功结果在当前页面缓存。
-7. 切换语言或重新导入会使旧差异和校对资格失效，已有输出仍可导出；重新对比会按新版模板生成输出。
+7. 切换源语言／目标翻译语言或重新导入会使旧差异和校对资格失效，已有输出仍可导出；重新对比会按新版模板生成输出。切换界面语言不会清除文件、编辑内容或 API 配置。
 
 ### 配置详情
 
@@ -92,6 +93,7 @@ GitHub Pages 使用 `.github/workflows/pages.yml`：PR 与分支推送执行编�
 - 自動偵測原始語言檔中的新增、刪減與變動，並以不同顏色標示。
 - 支援選擇原始語言（自動偵測、英文、簡體中文、臺灣正體、<待新增>）與目標翻譯語言（簡體中文、臺灣正體、<待新增>）。
 - 整合 OpenAI、DeepSeek 與有道 API。
+- 介面支援簡體中文、臺灣正體及 English。各語言 README 連結會開啟對應介面；導覽列的語言圖示可隨時切換並記住選擇，不改變檔案翻譯的目標語言。
 - 自動取得可用模型、顯示價格級距與 DeepSeek 尖離峰時段，支援推理強度設定。
 - 三步摺疊工作臺、拖放匯入、差異篩選與定位，以及支援語法醒目提示、尋找取代、復原和全螢幕的 lang 編輯器。
 - 設定即時生效，驗證目前金鑰後才能翻譯；批次以 ID 對應，只重試失敗項目，全部成功後一次寫入。
@@ -106,7 +108,7 @@ GitHub Pages 使用 `.github/workflows/pages.yml`：PR 与分支推送执行编�
 
 ### 安裝
 
-線上版本部署後可存取：[語言檔自動在地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/)。
+線上版本部署後可存取：[語言檔自動在地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/?lang=zh-TW)。
 
 1. Clone 專案倉庫，安裝 Node.js 24 或更新版本。
 2. 執行 `node scripts/site.cjs --serve`，開啟終端顯示的本機網址。
@@ -124,7 +126,7 @@ Pages 工作流程會驗證 PR 及分支；僅 `main` 推送或在 `main` 手動
 4. 使用【匯出 lang 檔案】或【複製到剪貼簿】以取得生成的在地化檔案，覆蓋原檔後重新啟動 Minecraft。
 5. 若需從頭建立一個在地化檔案，可在「舊版原始語言檔」與「舊版翻譯檔」中上傳空的 `.lang` 檔案。僅比對時不需舊譯文或 API。
 6. AI 校對需額外 API 用量，勾選本身不會發出請求。翻譯成功後可重新校對，建議須手動採納；有效結果會於目前頁面快取。
-7. 切換語言或重新匯入會使差異與校對資格失效；現有輸出仍可匯出，重新比對會重建輸出。
+7. 切換來源／目標翻譯語言或重新匯入會使差異與校對資格失效；現有輸出仍可匯出，重新比對會重建輸出。切換介面語言不會清除檔案、編輯內容或 API 設定。
 
 ### 設定詳情
 
@@ -162,6 +164,7 @@ A web-based tool for automatically localising Minecraft `.lang` language files. 
 - Automatically detects new, removed, and modified entries in the source language file, highlighting them in different colours.
 - Supports selection of source language (auto-detect, English, Simplified Chinese, Traditional Chinese (Taiwan), <to be added>) and target translation language (Simplified Chinese, Traditional Chinese (Taiwan), <to be added>).
 - Integrates with OpenAI, DeepSeek and Youdao APIs.
+- The interface supports Simplified Chinese, Traditional Chinese (Taiwan) and English. Each README section links to its matching interface language. Use the language icon in the navigation bar to switch and remember your choice independently of the file’s translation target language.
 - Automatically loads available models, displays price tiers and DeepSeek peak/off-peak indicators, and supports reasoning effort settings.
 - Provides a collapsible three-step workspace, drag-and-drop import, diff filtering and navigation, and a syntax-highlighted lang editor with find/replace, undo and full-screen mode.
 - Applies settings immediately and validates the current API key before enabling translation. ID-based batches retry failed entries and update the output only after all entries pass validation.
@@ -176,7 +179,7 @@ This project is primarily maintained by me. Since I also manage a BSL shader Chi
 
 ### Installation
 
-Once deployed, the online version is available at [Minecraft Language File Auto Localisation Tool](https://YuanXiQWQ.github.io/lang-localisation-tool/).
+Once deployed, the online version is available at [Minecraft Language File Auto Localisation Tool](https://YuanXiQWQ.github.io/lang-localisation-tool/?lang=en).
 
 1. Clone the repository and install Node.js 24 or newer.
 2. Run `node scripts/site.cjs --serve` and open the printed localhost URL.
@@ -194,7 +197,7 @@ The Pages workflow builds and validates PRs and branch pushes. Only a push to `m
 4. Use the **Export lang File** or **Copy to Clipboard** option to retrieve the generated localisation file. Replace the original file and restart Minecraft.
 5. If you wish to create a localisation file from scratch, upload an empty `.lang` file for both the "old source language file" and the "old translation file." Comparison alone does not require an old translation or an API.
 6. Optional review incurs additional API usage; enabling it does not send requests. After translation, review the current output, manually accept suggestions or retry failed reviews. Successful results are cached within the page.
-7. Changing languages or importing files invalidates previous diffs and review eligibility; existing output remains exportable until comparison regenerates it.
+7. Changing the source or target translation language, or importing files, invalidates previous diffs and review eligibility; existing output remains exportable until comparison regenerates it. Switching the interface language preserves files, edits and API settings.
 
 ### Configuration Details
 

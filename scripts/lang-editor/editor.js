@@ -1,5 +1,6 @@
 /** @file lang 编辑器：语法高亮、行号、定位及与页面原文的双向同步。 */
-import {EditorState, Transaction} from '@codemirror/state';
+/* global LangI18n */
+import {EditorState, Transaction, Compartment} from '@codemirror/state';
 import {EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, placeholder} from '@codemirror/view';
 import {HighlightStyle, syntaxHighlighting, StreamLanguage} from '@codemirror/language';
 import {defaultKeymap, history, historyKeymap, indentWithTab} from '@codemirror/commands';
@@ -55,6 +56,23 @@ export function create(parent, onChange) {
   const states = new Map();
   let navigationFrame = 0;
   let navigationVersion = 0;
+  const uiLanguage = new Compartment();
+
+  /**
+   * 创建界面语言扩展，不改变编辑文档及其历史。
+   * @param {boolean} locked 是否只读。
+   * @return {Array<Extension>} 辅助名称及占位提示。
+   */
+  function languageExtensions(locked) {
+    return [EditorView.contentAttributes.of({'aria-label': LangI18n.translate(locked ? '旧版源语言 lang（只读）' : 'lang 输出'), spellcheck: 'false', tabindex: '0'}),
+      placeholder(LangI18n.translate('对比或翻译后的 lang'))];
+  }
+
+  /** 同步当前及缓存文档的界面语言，保留撤销历史、选区和查找面板。 */
+  function refreshLanguage() {
+    for (const [locked, state] of states) states.set(locked, state.update({effects: uiLanguage.reconfigure(languageExtensions(locked))}).state);
+    view.dispatch({effects: uiLanguage.reconfigure(languageExtensions(readOnly))});
+  }
 
   /**
    * 将编辑事务的位置映射回原文，仅替换改动区间，保留未编辑行的换行符。
@@ -96,8 +114,7 @@ export function create(parent, onChange) {
       EditorState.tabSize.of(2), ideSearch,
       EditorState.readOnly.of(locked), EditorView.editable.of(!locked),
       EditorView.editorAttributes.of(view => ({class: view.state.selection.ranges.some(range => !range.empty) ? 'cm-has-selection' : ''})),
-      EditorView.contentAttributes.of({'aria-label': locked ? '旧版源语言 lang（只读）' : 'lang 输出', spellcheck: 'false', tabindex: '0'}),
-      placeholder('对比或翻译后的 lang'),
+      uiLanguage.of(languageExtensions(locked)),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
       EditorView.updateListener.of(update => {
         if (update.docChanged) cancelNavigation();
@@ -107,6 +124,7 @@ export function create(parent, onChange) {
   }
 
   const view = new EditorView({parent, state: makeState('', false)});
+  document.addEventListener('lang-ui-change', refreshLanguage);
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) view.scrollDOM.addEventListener(event, cancelNavigation, {passive: true});
   return {
     /**
@@ -194,6 +212,7 @@ export function create(parent, onChange) {
     /** 释放定位动画、编辑器 DOM、事件与观察器。 */
     destroy() {
       cancelNavigation();
+      document.removeEventListener('lang-ui-change', refreshLanguage);
       for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) view.scrollDOM.removeEventListener(event, cancelNavigation);
       view.destroy();
     }

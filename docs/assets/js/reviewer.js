@@ -483,7 +483,7 @@ const comparatorReviewer = {
       return reasons;
     },
     /**
-     * 将本地匹配按固定词汇、保留词汇、场景规则和重译疑点分组，场景译法读取项目词表。
+     * 按规则类别分组本地匹配；界面说明随语言切换，词表译法保留目标语言原文。
      * @param {Object} record 含本地规则、候选原因及当前译文的记录。
      * @return {Array<Object>} 类型标题和对应的词汇条目。
      */
@@ -495,8 +495,8 @@ const comparatorReviewer = {
         const contextual = fixed.some(entry => /\(.*\)$/.test(entry.term));
         const type = keep ? '保留词汇' : fixed.length && !contextual ? '固定翻译词汇' : '场景规则';
         if (!groups.has(type)) groups.set(type, {type, entries: []});
-        const entries = contextual ? [{id: 'context:' + rule.term, text: rule.term + '（多义词）\n' +
-          fixed.map(entry => (entry.term.match(/\((.*)\)$/)?.[1] || '通用场景') + '：' + entry.translation).join('\n')}] :
+        const entries = contextual ? [{id: 'context:' + rule.term, text: rule.term + this.t('（多义词）') + '\n' +
+          fixed.map(entry => (entry.term.match(/\((.*)\)$/)?.[1] || this.t('通用场景')) + '：' + entry.translation).join('\n')}] :
           fixed.length ? fixed.map(entry => ({id: 'term:' + entry.term,
           text: entry.term.replace(/\s*\(/g, '（').replace(/\)/g, '）') + '：' + entry.translation})) :
           [{id: rule.id, text: keep ? rule.term : rule.instruction}];
@@ -505,7 +505,7 @@ const comparatorReviewer = {
         }
       }
       if (record.reasons.some(reason => !record.rules.some(rule => rule.instruction === reason))) {
-        groups.set('重译疑点', {type: '重译疑点', entries: [{id: 'retranslation', text: '源文改动较少，译文改动较多'}]});
+        groups.set('重译疑点', {type: '重译疑点', entries: [{id: 'retranslation', text: this.t('源文改动较少，译文改动较多')}]});
       }
       return ['固定翻译词汇', '保留词汇', '场景规则', '重译疑点'].filter(type => groups.has(type)).map(type => groups.get(type));
     },

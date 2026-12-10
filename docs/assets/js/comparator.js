@@ -2,7 +2,7 @@
  * @file 比较器页面的交互、lang 差异分析与翻译逻辑。
  */
 
-/* global Vue, axios, $, CryptoJS, comparatorReviewer, ComparatorLangEditor, ComparatorTextDiff */
+/* global Vue, axios, $, CryptoJS, comparatorReviewer, ComparatorLangEditor, ComparatorTextDiff, LangI18n */
 
 /** OpenAI 默认模型标识。 */
 const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
@@ -46,7 +46,7 @@ const MODEL_KEY_MIN_LENGTH = 20;
 
 /** lang 本地化页面的 Vue 应用，复用服务和校对配置。 */
 const app = Vue.createApp({
-  mixins: [comparatorReviewer],
+  mixins: [LangI18n.mixin, comparatorReviewer],
   /**
    * 初始化语言文件、工作区显示选项和服务配置。
    * @return {Object} 页面响应式状态。
@@ -66,6 +66,7 @@ const app = Vue.createApp({
       newFileRawLines: [],
       newSourceRawText: '',
       loadedFiles: {oldSrc: false, newSrc: false, oldTar: false},
+      fileNames: {oldSrc: '', newSrc: '', oldTar: ''},
       fileReadVersions: {oldSrc: 0, newSrc: 0, oldTar: 0},
       // 结果差异
       diffItems: [],
@@ -646,7 +647,7 @@ ${this.formatKeepTranslations()}
     },
 
     /**
-     * 读取文件并阻止过期的异步读取覆盖新选择；运行中保持输入不变。
+     * 记录文件名并读取内容，阻止过期的异步读取覆盖新选择；运行中保持输入不变。
      * @param {'newSrc'|'oldTar'|'oldSrc'} type 文件角色。
      */
     loadFile(type) {
@@ -654,6 +655,7 @@ ${this.formatKeepTranslations()}
       const input = document.getElementById(type + 'File');
       const file = input.files[0];
       if (!file) return;
+      this.fileNames[type] = file.name;
       const version = ++this.fileReadVersions[type];
       this.loadedFiles[type] = false;
       this.invalidateInput();
@@ -1953,4 +1955,4 @@ ${this.formatKeepTranslations()}
   }
 });
 
-app.mount('#app');
+LangI18n.initialize().then(() => app.mount('#app'));

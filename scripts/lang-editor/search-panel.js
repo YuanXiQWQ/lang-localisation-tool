@@ -1,8 +1,16 @@
 /** @file 编辑器顶部的查找与替换面板，保留原文、撤销历史和只读约束。 */
+/* global LangI18n */
 import {StateEffect, StateField, EditorState, Prec} from '@codemirror/state';
 import {EditorView, keymap, runScopeHandlers} from '@codemirror/view';
 import {search, SearchQuery, getSearchQuery, setSearchQuery, openSearchPanel, closeSearchPanel,
   findNext, findPrevious, replaceNext, replaceAll, selectMatches} from '@codemirror/search';
+
+/**
+ * 读取与主页面一致的界面文案，不处理搜索词或替换内容。
+ * @param {string} key 文案键。
+ * @return {string} 本地化文案。
+ */
+function t(key) { return LangI18n.translate(key); }
 
 /** 面板模式、搜索范围与排除条目保存在各自文档状态中。 */
 const configure = StateEffect.define();
@@ -35,7 +43,7 @@ const paths = {
 };
 
 /**
- * 创建无 HTML 插值的按钮，图标与辅助技术名称分离。
+ * 创建无 HTML 插值的按钮，保存界面文案键以支持即时语言切换。
  * @param {string} label 按钮名称与提示。
  * @param {string} symbol 图标标识或短文本。
  * @param {Function} action 点击操作。
@@ -43,13 +51,14 @@ const paths = {
  */
 function button(label, symbol, action) {
   const node = document.createElement('button');
-  node.type = 'button'; node.className = 'ide-search-icon'; node.title = label; node.setAttribute('aria-label', label);
+  node.type = 'button'; node.className = 'ide-search-icon'; node.dataset.uiLabel = label;
+  node.title = t(label); node.setAttribute('aria-label', t(label));
   if (paths[symbol]) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 20 20'); svg.setAttribute('aria-hidden', 'true');
     const path = document.createElementNS(svg.namespaceURI, 'path'); path.setAttribute('d', paths[symbol]);
     svg.append(path); node.append(svg);
-  } else node.textContent = symbol;
+  } else { node.dataset.uiText = symbol; node.textContent = t(symbol); }
   node.addEventListener('click', action); return node;
 }
 
@@ -128,7 +137,7 @@ class SearchPanel {
     this.excludeButton = button('排除当前结果（Alt+L）', '排除', () => this.exclude());
     for (const control of [this.replaceButton, this.allButton, this.excludeButton]) control.className = 'ide-search-action';
     this.more = document.createElement('details'); this.more.className = 'ide-search-more';
-    const summary = document.createElement('summary'); summary.setAttribute('aria-label', '更多查找操作'); summary.title = '更多查找操作'; summary.textContent = '⋮';
+    const summary = document.createElement('summary'); summary.dataset.uiLabel = '更多查找操作'; summary.textContent = '⋮';
     const select = button('选中全部匹配', '选中全部匹配', () => { selectMatches(view); this.more.open = false; view.focus(); });
     const reset = button('清除排除项', '清除排除项', () => { this.commit({excluded: []}); this.more.open = false; });
     this.more.append(summary, row('ide-search-menu', select, reset));
@@ -138,7 +147,7 @@ class SearchPanel {
     this.dom = row('cm-search ide-search', row('ide-search-row', this.toggle,
       row('ide-search-field', this.searchGlyph(), this.searchField, this.multiline(this.searchField), this.caseButton, this.wordButton, this.regexButton),
       row('ide-search-tools', this.count, this.previous, this.next, this.scopeButton, this.more), this.close), this.replaceRow);
-    this.dom.setAttribute('role', 'search'); this.dom.setAttribute('aria-label', 'lang 查找与替换');
+    this.dom.setAttribute('role', 'search');
     this.dom.addEventListener('keydown', event => this.keydown(event));
     this.refresh(true);
   }
@@ -146,18 +155,18 @@ class SearchPanel {
   /** @return {HTMLElement} 搜索字段的装饰图标。 */
   searchGlyph() {
     const node = button('搜索', 'search', () => {}); node.disabled = true; node.tabIndex = -1;
-    node.removeAttribute('title'); node.setAttribute('aria-hidden', 'true'); return node;
+    delete node.dataset.uiLabel; node.removeAttribute('title'); node.setAttribute('aria-hidden', 'true'); return node;
   }
 
   /**
-   * 创建支持显式插入换行的搜索输入框。
+   * 创建支持显式插入换行的搜索输入框，保存可本地化的辅助名称。
    * @param {string} label 可访问名称。
    * @param {string} name 字段名称。
    * @return {HTMLTextAreaElement} 输入框。
    */
   field(label, name) {
     const input = document.createElement('textarea'); input.rows = 1; input.name = name;
-    input.placeholder = label; input.setAttribute('aria-label', label); input.spellcheck = false;
+    input.dataset.uiLabel = label; input.placeholder = t(label); input.setAttribute('aria-label', t(label)); input.spellcheck = false;
     input.addEventListener('input', () => { this.commit(name === 'search' ? {excluded: []} : {}); if (name === 'search') this.selectInitial(); });
     return input;
   }
@@ -250,10 +259,16 @@ class SearchPanel {
   }
 
   /**
-   * 更新结果计数与控件状态，光标移动时复用已扫描结果。
+   * 更新界面文案、结果计数及控件状态；保留查询、替换词和已扫描结果。
    * @param {boolean} scan 是否重新扫描匹配。
    */
   refresh(scan = false) {
+    this.dom.setAttribute('aria-label', t('lang 查找与替换'));
+    for (const node of this.dom.querySelectorAll('[data-ui-label]')) {
+      node.title = t(node.dataset.uiLabel); node.setAttribute('aria-label', t(node.dataset.uiLabel));
+    }
+    for (const node of this.dom.querySelectorAll('[data-ui-text]')) node.textContent = t(node.dataset.uiText);
+    this.searchField.placeholder = t('查找');
     const state = this.view.state, config = state.field(options);
     if (scan) {
       this.matches = [];
@@ -262,7 +277,7 @@ class SearchPanel {
     const selected = state.selection.main;
     const index = this.matches.findIndex(item => item.from === selected.from && item.to === selected.to);
     const invalid = this.query.search && !this.query.valid;
-    this.count.textContent = invalid ? '正则表达式无效' : (index >= 0 ? `${index + 1} / ${this.matches.length}` : `${this.matches.length} 个结果`);
+    this.count.textContent = t(invalid ? '正则表达式无效' : (index >= 0 ? `${index + 1} / ${this.matches.length}` : `${this.matches.length} 个结果`));
     this.searchField.setAttribute('aria-invalid', String(Boolean(invalid)));
     this.count.classList.toggle('is-error', Boolean(invalid));
     for (const [control, pressed] of [[this.caseButton, this.query.caseSensitive], [this.wordButton, this.query.wholeWord],
@@ -273,9 +288,10 @@ class SearchPanel {
     this.replaceButton.disabled = this.allButton.disabled = state.readOnly || !this.matches.length;
     this.excludeButton.disabled = !this.matches.length;
     this.replaceField.disabled = state.readOnly;
-    this.replaceField.placeholder = state.readOnly ? '只读文档' : '替换为';
+    this.replaceField.placeholder = t(state.readOnly ? '只读文档' : '替换为');
     this.toggle.setAttribute('aria-expanded', String(config.replace));
-    this.toggle.title = config.replace ? '收起替换' : '展开替换（Ctrl+H）';
+    this.toggle.title = t(config.replace ? '收起替换' : '展开替换（Ctrl+H）');
+    this.toggle.setAttribute('aria-label', this.toggle.title);
     this.replaceRow.hidden = !config.replace;
   }
 
