@@ -20,9 +20,11 @@
 - 支持选择源语言（自动检测、英文、简体中文、臺灣正體、<待添加>）和目标翻译语言（简体中文、臺灣正體、<待添加>）。
 - 集成 OpenAI、DeepSeek 和有道 API。
 - 自动加载可用模型、显示价格档位与 DeepSeek 峰谷时段，支持模型推理强度设置。
-- 按配置进度显示模型和保存按钮，提供翻译状态与具体错误提示。
+- 三步折叠工作台、文件拖放、差异筛选与定位，以及带行号和语法高亮的 lang 编辑器；支持查找替换、撤销和全屏。
+- 配置实时生效，模型服务须验证当前密钥后才能翻译；批次按 ID 对应译文，仅重试失败项，全部成功后统一写回。
+- 可选 AI 校对默认关闭，支持独立模型配置、逐项采纳／保留／人工编辑／撤销，以及失败项手动重试。
 - 固定翻译词汇根据目标语言自动调整，保证 Minecraft 专业术语的一致性。
-- 生成的本地化文件格式符合 Minecraft 语言文件要求，可直接覆盖原文件。
+- 保留新版模板的注释、空行、缩进、BOM、换行及原始转义，校验格式参数、占位符和 Minecraft 格式码；失败时保留已有输出。
 
 ### 引用
 
@@ -33,17 +35,24 @@
 
 在线版本部署后可访问：[语言文件自动本地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/)。
 
-1. 克隆项目仓库
-2. 启动本地服务器（推荐使用 VS Code 的 Live Server 插件或其他静态服务器）
-3. 在浏览器中访问 `docs/index.html`
+1. 克隆项目仓库，安装 Node.js 24 或更新版本。
+2. 运行 `node scripts/site.cjs --serve`，打开终端输出的本机地址（可附加端口，例如 `--serve 2034`）。
+3. 也可使用普通静态服务器打开 `docs/index.html`，页面所需编辑器已预先打包。
+
+编辑编辑器源码后，运行 `npm ci --prefix scripts/lang-editor` 与 `npm run build --prefix scripts/lang-editor`。
+运行 `node scripts/site.cjs --validate` 校验资源；`node scripts/site.cjs <输出目录>` 构建独立静态站点。
+
+GitHub Pages 使用 `.github/workflows/pages.yml`：PR 与分支推送执行编辑器构建和资源校验，只有 `main` 推送或在 `main` 手动触发才部署。部署复用校验成功的产物，包含隐藏的 `.nojekyll` 文件；仓库 Settings → Pages → Source 设为 **GitHub Actions**。
 
 ### 使用方法
 
-1. 填写“API 配置”区域
+1. 选择源语言与目标语言，填写“API 配置”区域；配置实时生效，密钥仅保存在当前页面内存中。
 2. 分别上传旧版源语言文件、新版源语言文件和旧版翻译文件（均为 `.lang` 格式）。
-3. 点击【对比】按钮检测文件差异，然后点击【自动翻译】按钮自动生成翻译。
+3. 点击【对比】按钮检测文件差异，然后点击【翻译】按钮自动生成翻译。
 4. 使用【导出 lang 文件】或【复制到剪切板】获取生成的本地化文件，覆盖原有文件后重启 Minecraft。
-5. 如果要从头开始创建一个本地化文件，则在“旧版源语言文件”和“旧版翻译文件”中上传空的 `.lang` 文件。
+5. 如果要从头开始创建一个本地化文件，则在“旧版源语言文件”和“旧版翻译文件”中上传空的 `.lang` 文件。仅对比时无需旧译文或 API。
+6. 可选校对会额外产生 API 用量，勾选本身不发起请求。翻译成功后可“重新校对 lang”；建议不会自动写入，不影响导出，已成功结果在当前页面缓存。
+7. 切换语言或重新导入会使旧差异和校对资格失效，已有输出仍可导出；重新对比会按新版模板生成输出。
 
 ### 配置详情
 
@@ -84,9 +93,11 @@
 - 支援選擇原始語言（自動偵測、英文、簡體中文、臺灣正體、<待新增>）與目標翻譯語言（簡體中文、臺灣正體、<待新增>）。
 - 整合 OpenAI、DeepSeek 與有道 API。
 - 自動取得可用模型、顯示價格級距與 DeepSeek 尖離峰時段，支援推理強度設定。
-- 依照設定進度顯示模型與儲存按鈕，提供翻譯狀態與具體錯誤提示。
+- 三步摺疊工作臺、拖放匯入、差異篩選與定位，以及支援語法醒目提示、尋找取代、復原和全螢幕的 lang 編輯器。
+- 設定即時生效，驗證目前金鑰後才能翻譯；批次以 ID 對應，只重試失敗項目，全部成功後一次寫入。
+- 選用 AI 校對預設關閉，支援獨立模型設定、逐項採納／保留／編輯／復原與失敗重試。
 - 固定翻譯詞彙會依照目標語言自動調整，以確保 Minecraft 專業術語的一致性。
-- 生成的在地化檔案格式符合 Minecraft 語言檔要求，可直接覆蓋原檔案。
+- 保留註解、空白行、縮排、BOM、換行與原始跳脫字元，檢查格式參數、預留位置及 Minecraft 格式碼；失敗時保留現有輸出。
 
 ### 引用
 
@@ -97,17 +108,23 @@
 
 線上版本部署後可存取：[語言檔自動在地化工具](https://YuanXiQWQ.github.io/lang-localisation-tool/)。
 
-1. Clone 專案倉庫
-2. 啟動本地伺服器（建議使用 VS Code 的 Live Server 外掛或其他靜態伺服器）
-3. 使用瀏覽器開啟 `docs/index.html`
+1. Clone 專案倉庫，安裝 Node.js 24 或更新版本。
+2. 執行 `node scripts/site.cjs --serve`，開啟終端顯示的本機網址。
+3. 亦可透過一般靜態伺服器開啟 `docs/index.html`。
+
+編輯器原始碼變更後，執行 `npm ci --prefix scripts/lang-editor` 及 `npm run build --prefix scripts/lang-editor`。使用 `node scripts/site.cjs --validate` 檢查資源，`node scripts/site.cjs <輸出目錄>` 建置網站。
+
+Pages 工作流程會驗證 PR 及分支；僅 `main` 推送或在 `main` 手動執行時部署已驗證產物。請將 Settings → Pages → Source 設為 **GitHub Actions**。
 
 ### 使用方法
 
-1. 填寫「API 設定」區域
+1. 選擇來源與目標語言並填寫「API 設定」；設定即時生效，金鑰僅存於目前頁面記憶體。
 2. 分別上傳舊版原始語言檔、新版原始語言檔與舊版翻譯檔（皆為 `.lang` 格式）。
-3. 點擊【比對】按鈕檢測檔案差異，接著點擊【自動翻譯】按鈕自動產生翻譯。
+3. 點擊【比對】按鈕檢測檔案差異，接著點擊【翻譯】按鈕自動產生翻譯。
 4. 使用【匯出 lang 檔案】或【複製到剪貼簿】以取得生成的在地化檔案，覆蓋原檔後重新啟動 Minecraft。
-5. 若需從頭建立一個在地化檔案，可在「舊版原始語言檔」與「舊版翻譯檔」中上傳空的 `.lang` 檔案
+5. 若需從頭建立一個在地化檔案，可在「舊版原始語言檔」與「舊版翻譯檔」中上傳空的 `.lang` 檔案。僅比對時不需舊譯文或 API。
+6. AI 校對需額外 API 用量，勾選本身不會發出請求。翻譯成功後可重新校對，建議須手動採納；有效結果會於目前頁面快取。
+7. 切換語言或重新匯入會使差異與校對資格失效；現有輸出仍可匯出，重新比對會重建輸出。
 
 ### 設定詳情
 
@@ -146,9 +163,11 @@ A web-based tool for automatically localising Minecraft `.lang` language files. 
 - Supports selection of source language (auto-detect, English, Simplified Chinese, Traditional Chinese (Taiwan), <to be added>) and target translation language (Simplified Chinese, Traditional Chinese (Taiwan), <to be added>).
 - Integrates with OpenAI, DeepSeek and Youdao APIs.
 - Automatically loads available models, displays price tiers and DeepSeek peak/off-peak indicators, and supports reasoning effort settings.
-- Shows model and save controls progressively, with translation progress and detailed errors.
+- Provides a collapsible three-step workspace, drag-and-drop import, diff filtering and navigation, and a syntax-highlighted lang editor with find/replace, undo and full-screen mode.
+- Applies settings immediately and validates the current API key before enabling translation. ID-based batches retry failed entries and update the output only after all entries pass validation.
+- Optional AI review is off by default, with independent model settings, per-entry accept/keep/edit/undo actions and manual retry of failed reviews.
 - Automatically adjusts fixed translation terms based on the target language to ensure consistency in Minecraft-specific terminology.
-- Generates localisation files in a format compliant with Minecraft language file requirements, allowing direct replacement of the original file.
+- Preserves comments, blank lines, indentation, BOM, line endings and literal escapes; validates format arguments, placeholders and Minecraft formatting codes. Failed translations leave existing output intact.
 
 ### Credits
 
@@ -159,17 +178,23 @@ This project is primarily maintained by me. Since I also manage a BSL shader Chi
 
 Once deployed, the online version is available at [Minecraft Language File Auto Localisation Tool](https://YuanXiQWQ.github.io/lang-localisation-tool/).
 
-1. Clone the project repository.
-2. Start a local server (using VS Code’s Live Server plugin, or any other static server is recommended).
-3. Open `docs/index.html` in your browser.
+1. Clone the repository and install Node.js 24 or newer.
+2. Run `node scripts/site.cjs --serve` and open the printed localhost URL.
+3. Alternatively, serve `docs/index.html` with any static HTTP server.
+
+After changing editor sources, run `npm ci --prefix scripts/lang-editor` and `npm run build --prefix scripts/lang-editor`. Validate assets with `node scripts/site.cjs --validate`; build a standalone site with `node scripts/site.cjs <output-directory>`.
+
+The Pages workflow builds and validates PRs and branch pushes. Only a push to `main` or a manual run on `main` deploys the validated artifact, including `.nojekyll`. Set Settings → Pages → Source to **GitHub Actions**.
 
 ### Usage
 
-1. Fill in the "API Configuration" section.
+1. Select source and target languages and fill in "API Configuration". Settings apply immediately; keys stay in the current page’s memory only.
 2. Upload the old source language file, the new source language file, and the old translation file (all in `.lang` format) respectively.
-3. Click the **Compare** button to detect file differences, then click the **Auto Translate** button to generate the translations automatically.
+3. Click the **Compare** button to detect file differences, then click the **Translate** button to generate the translations automatically.
 4. Use the **Export lang File** or **Copy to Clipboard** option to retrieve the generated localisation file. Replace the original file and restart Minecraft.
-5. If you wish to create a localisation file from scratch, upload an empty `.lang` file for both the "old source language file" and the "old translation file."
+5. If you wish to create a localisation file from scratch, upload an empty `.lang` file for both the "old source language file" and the "old translation file." Comparison alone does not require an old translation or an API.
+6. Optional review incurs additional API usage; enabling it does not send requests. After translation, review the current output, manually accept suggestions or retry failed reviews. Successful results are cached within the page.
+7. Changing languages or importing files invalidates previous diffs and review eligibility; existing output remains exportable until comparison regenerates it.
 
 ### Configuration Details
 

@@ -1,14 +1,18 @@
-# 比较器页面或工作流更新时自动校验；main 分支校验通过后部署。
-name: Deploy comparator to GitHub Pages
+# 页面、编辑器源码或发布脚本更新时校验；仅 main 分支校验通过后部署。
+name: Deploy lang localisation tool to GitHub Pages
 
 on:
   push:
     paths:
       - 'docs/**'
+      - 'scripts/**'
+      - 'README.md'
       - '.github/workflows/pages.yml'
   pull_request:
     paths:
       - 'docs/**'
+      - 'scripts/**'
+      - 'README.md'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -19,6 +23,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      artifact_name: ${{ steps.pages-artifact.outputs.name }}
     steps:
       - uses: actions/checkout@v6
 
@@ -26,16 +32,24 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Validate Pages files
-        shell: bash
+      - name: Build editor and validate Pages artifact
         run: |
-          test -f docs/index.html
-          test -f docs/.nojekyll
-          test -f docs/assets/css/comparator.css
-          test -f docs/assets/js/comparator.js
+          npm ci --prefix scripts/lang-editor
+          npm run build --prefix scripts/lang-editor
+          node scripts/site.cjs _site
 
-      - name: Validate JavaScript syntax
-        run: node --check docs/assets/js/comparator.js
+      # 保存构建时的产物名，单独重跑部署时仍复用这次构建。
+      - name: Set Pages artifact name
+        id: pages-artifact
+        run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload validated Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ steps.pages-artifact.outputs.name }}
+          path: _site
+          include-hidden-files: true
+          retention-days: 1
 
   deploy:
     if: >-
@@ -55,16 +69,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.validate.outputs.artifact_name }}
